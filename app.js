@@ -56,7 +56,7 @@ function sharp(){const k=v.k,x0=-v.x/k,y0=-v.y/k,x1=x0+vw/k,y1=y0+vh/k,see=(x,y,
  for(const[x,y,r,c]of S.blobs)if(see(x-r,y-r,2*r,2*r)){cx.fillStyle=rad(x,y,r,x,y,rgba(c,.9),rgba(c,0));cx.fillRect(x-r,y-r,2*r,2*r)}
  if(y1>2600)for(const[d,c,w,a]of S.bark){cx.globalAlpha=a;cx.strokeStyle=c;cx.lineWidth=w;cx.stroke(d)}
  cx.strokeStyle='#1d0e06';cx.globalAlpha=.13;cx.lineWidth=34;cx.stroke(S.tree);cx.globalAlpha=.16;cx.lineWidth=20;cx.stroke(S.tree);cx.globalAlpha=1;cx.restore();
- cx.strokeStyle='#1a0d07';cx.lineWidth=5;for(const d of S.divs)cx.stroke(d);cx.lineWidth=7;cx.stroke(S.tree);
+ cx.strokeStyle='#1a0d07';cx.lineWidth=5;for(const d of S.divs)cx.stroke(d);for(const l of S.labels)cx.stroke(l.d);cx.lineWidth=7;cx.stroke(S.tree);
  cx.fillStyle='#fff8ec';cx.lineWidth=6;for(const d of S.stumps){cx.fill(d);cx.stroke(d)}
  for(const l of S.limbs)if(see(...l.b)){cx.save();cx.clip(l.p);cx.fillStyle='#7f5c3a';cx.fill(l.p);cx.strokeStyle='#1d0e06';cx.globalAlpha=.16;cx.lineWidth=5;cx.stroke(l.p);cx.restore()}
  const hit=new Set(hits.map(p=>p.id));
@@ -66,8 +66,9 @@ function sharp(){const k=v.k,x0=-v.x/k,y0=-v.y/k,x1=x0+vw/k,y1=y0+vh/k,see=(x,y,
  const put=(t,dx,dy,f,a)=>{const gl=S.gl[t.f+t.s],b=gl.b;cx.save();cx.translate(t.x+dx,t.y+dy);cx.rotate(t.a*Math.PI/180);cx.scale(t.k,t.k);cx.translate(-(b[0]+b[2])/2,-(b[1]+b[3])/2);cx.globalAlpha=a;cx.fillStyle=f;cx.fill(gl.p);cx.restore()};
  for(const t of S.texts){const r=t.r2;if(!see(t.x-r,t.y-r,2*r,2*r)||r*k<2)continue;
   if(t.t=='title'||t.t=='trunk'||t.t=='credit'){const n=t.t=='credit'?5:9;put(t,n,n,t.t=='trunk'?'#1a0d07':'#12222e',.55)}else if(t.t!='leaf'&&!t.o?.name)put(t,2,2.5,'#1a0d07',.6);
-  const f=t.o&&hit.has(t.o.pid)&&t.t=='branch'?'#ffe62e':t.t=='trunk'&&hit.has('1')?'#ffe62e':col[t.c];if(t.o?.name)say(t.o.name,t.x,t.y,t.a*Math.PI/180,t.w,t.h,f);else put(t,0,0,f,1)}
+  const f=t.o&&hit.has(t.o.pid)&&t.t=='branch'?'#ffe62e':t.t=='trunk'&&hit.has('1')?'#ffe62e':t.o&&S.whites.has(t.o.pid)?'#fff':col[t.c];if(t.o?.name)say(t.o.name,t.x,t.y,t.a*Math.PI/180,t.w,t.h,f);else put(t,0,0,f,1)}
  for(const l of S.leaves)if(l.live&&see(...l.b)&&k*30>4)say(by[l.pid].n||'؟',l.m[0],l.m[1],l.a,27*l.z,16*l.z,'#07180b')
+ for(const l of S.labels)if(see(...l.b)&&l.h*k>2){const n=by[l.pid].n;say(n,l.x+2,l.y+2.5,l.a,l.w,l.h,'rgba(26,13,7,.6)');say(n,l.x,l.y,l.a,l.w,l.h,'#ffe62e')}
  for(const l of S.limbs)if(see(...l.b)&&l.h*k>2){const n=by[l.pid].n||'؟';say(n,l.m[0]+.9,l.m[1]+1.1,l.a,l.w,l.h,'rgba(26,13,7,.7)');say(n,l.m[0],l.m[1],l.a,l.w,l.h,hit.has(l.pid)?'#ffe62e':'#fff')}
  for(const p of S.martyrs){const[x,y]=flagAt(p),w=Math.max(p.br?34:24,20/k);if(see(x-w,y,w*2,w))flag(x,y,w)}
  const c=cur;if(c&&c.box&&c.id!='1'){const b=c.box,p=14;cx.strokeStyle='#e0231c';cx.lineWidth=Math.max(4,3/k);cx.beginPath();cx.ellipse(b[0]+b[2]/2,b[1]+b[3]/2,b[2]/2*1.2+p,b[3]/2*1.2+p,0,0,7);cx.stroke()}
@@ -109,20 +110,23 @@ function addLimb(p,o){const[x0,y0,x1,y1,w0,w1]=o.l,a=Math.atan2(y1-y0,x1-x0),L=M
  const d=`M${P(0,-h)}C${P(L*.35,-h*.8)} ${P(L*.7,-t)} ${P(L-t*.5,-t)}Q${P(L,-t)} ${P(L,-t*.5)}L${P(L,t*.5)}Q${P(L,t)} ${P(L-t*.5,t)}C${P(L*.7,t)} ${P(L*.35,h*.8)} ${P(0,h)}Z`,k=Math.max(w0,w1)/2+3;
  const b=[Math.min(x0,x1)-k,Math.min(y0,y1)-k,Math.abs(x1-x0)+2*k,Math.abs(y1-y0)+2*k],f=.56;
  p.limb={p:p2(d),b,pid:p.id,a:Math.abs(a)>Math.PI/2?a+Math.PI:a,m:[x0+(x1-x0)*f,y0+(y1-y0)*f],w:L*.76,h:w1*.72,hide:o.hide};p.box=b;S.limbs.push(p.limb)}
+// a name written on wood that is already drawn: t = [x, y, angle, width, height], d = dividing line, white = main name it takes over from
+function addLabel(p,o){const[x,y,a,w,h]=o.t,c=Math.abs(Math.cos(a)),n=Math.abs(Math.sin(a)),W2=w*c+h*n,H2=w*n+h*c;p.box=[x-W2/2,y-H2/2,W2,H2];S.labels.push({x,y,a,w,h,d:p2(o.d),white:o.white,b:p.box,pid:p.id})}
 function build(){// apply saved changes over the original tree
- S.leaves=base.leaves.slice();S.stems=[];S.limbs=[];by={};kids={};for(const l of S.leaves){delete l.name;delete l.pid}for(const b of base.branches){delete b.name;delete b.pid}
+ S.leaves=base.leaves.slice();S.stems=[];S.limbs=[];S.labels=[];by={};kids={};for(const l of S.leaves){delete l.name;delete l.pid}for(const b of base.branches){delete b.name;delete b.pid}
  for(const o of base.people){const p={...o};by[p.id]=p;if(p.r){const t=p.r[0]=='l'?base.leaves[+p.r.slice(1)]:base.branches[+p.r.slice(1)];t.pid=p.id;p.box=t.b;if(p.r[0]=='l')p.leaf=t;else p.br=t}}
  by['1'].box=[1790,3780,570,340];
  for(const c of chg){let p=by[c.id];if(!p){if(!c.added)continue;p=by[c.id]={id:c.id,n:'',p:c.parent,pos:c.pos,neu:1}}if(c.name){if(p.n!=c.name){const t=p.leaf||p.br;if(t)t.name=c.name}p.n=c.name}if(c.parent&&by[c.parent]&&!chain(by[c.parent]).includes(p)){p.p=c.parent;delete p.g}if(c.pos)p.pos=c.pos;if(c.mark)p.m=c.mark}
  for(const p of Object.values(by)){(kids[p.p]||=[]).push(p);p.s=norm(chain(p).map(q=>q.n).join(' '))}
  const ord=(a,b)=>{const x=a.id.split('.').map(Number),y=b.id.split('.').map(Number);for(let i=0;i<9;i++)if(x[i]!==y[i])return(x[i]||1e6)-(y[i]||1e6);return 0};for(const k in kids)kids[k].sort(ord);
- for(const p of Object.values(by))if(!p.box&&by[p.p]&&p.pos?.[7]?.l)addLimb(p,p.pos[7]);
+ for(const p of Object.values(by))if(!p.box&&by[p.p]&&p.pos?.[7]){const o=p.pos[7];if(o.l)addLimb(p,o);else if(o.t)addLabel(p,o)}
+ S.whites=new Set(S.labels.map(l=>l.white));
  S.hide=S.limbs.map(l=>l.hide).filter(Boolean);inkStart();
  for(const p of Object.values(by))if(!p.box&&by[p.p]){const q=p.pos&&(p.pos[6]||!covers(p.pos[0],p.pos[1],p.pos[2],p.pos[5]||1))?p.pos:place(by[p.p]);if(q)addLeaf(p,q)}
  S.martyrs=Object.values(by).filter(p=>p.m?.state=='martyr'&&p.box);draw()}
 function pick(sx,sy){const x=(sx-v.x)/v.k,y=(sy-v.y)/v.k,s=14/v.k;for(let i=S.leaves.length;i--;){const l=S.leaves[i],b=l.b;if(x>b[0]&&y>b[1]&&x<b[0]+b[2]&&y<b[1]+b[3]&&oc.isPointInPath(l.p,x,y))return by[l.pid]}
  for(const l of S.limbs)if(oc.isPointInPath(l.p,x,y))return by[l.pid];
- let best=null;for(const b of S.branches){const q=b.b,d=Math.hypot(Math.max(q[0]-x,0,x-q[0]-q[2]),Math.max(q[1]-y,0,y-q[1]-q[3]));if(d<Math.min(s,30)&&(!best||d<best[0]))best=[d,b]}if(best)return by[best[1].pid];const r=by['1'].box;return x>r[0]&&y>r[1]&&x<r[0]+r[2]&&y<r[1]+r[3]?by['1']:null}
+ let best=null;for(const b of[...S.branches,...S.labels]){const q=b.b,d=Math.hypot(Math.max(q[0]-x,0,x-q[0]-q[2]),Math.max(q[1]-y,0,y-q[1]-q[3]));if(d<Math.min(s,30)&&(!best||d<best[0]))best=[d,b]}if(best)return by[best[1].pid];const r=by['1'].box;return x>r[0]&&y>r[1]&&x<r[0]+r[2]&&y<r[1]+r[3]?by['1']:null}
 /* ---------- panels ---------- */
 const sheet=$('sheet');function show(...c){sheet.replaceChildren(el('button',{className:'x',on:close,'aria-label':'إغلاق'},'×'),...c.flat(9).filter(Boolean));sheet.hidden=false;sheet.scrollTop=0}
 function close(){sheet.hidden=true;cur=null;hits=[];clamp();draw()}
@@ -237,7 +241,7 @@ async function load(){const b=new Uint8Array(await(await fetch('data.bin')).arra
  for(const q of d.bg)if(q[0]=='p'){q[3]=+q[1].match(/L-10 (\d+)/)[1];q[1]=p2(q[1])}else if(q[0]=='s')q[1]=p2(q[1]);
  const gl={};for(const[k,[s,b]]of Object.entries(d.glyphs))gl[k]={p:p2(s),b};for(const l of d.leaves)l.p=p2(l.d);
  for(const t of d.texts){const b=gl[t.f+t.s].b;t.r2=Math.hypot(b[2]-b[0],b[3]-b[1])*t.k/2+10;t.w=(b[2]-b[0])*t.k;t.h=(b[3]-b[1])*t.k;t.o=t.t=='leaf'?d.leaves[t.r]:t.t=='branch'?d.branches[t.r]:null;if(t.o)t.o.t=t}
- base=d;S={...d,gl,stems:[],limbs:[],hide:[],martyrs:[],tree:p2(d.tree),twigs:d.twigs.map(t=>[p2(t[0]),t[1],bb(t[0])]),divs:d.divs.map(p2),stumps:d.stumps.map(p2),bark:d.bark.map(b=>[p2(b[0]),...b.slice(1)])};
+ base=d;S={...d,gl,stems:[],limbs:[],labels:[],whites:new Set,hide:[],martyrs:[],tree:p2(d.tree),twigs:d.twigs.map(t=>[p2(t[0]),t[1],bb(t[0])]),divs:d.divs.map(p2),stumps:d.stumps.map(p2),bark:d.bark.map(b=>[p2(b[0]),...b.slice(1)])};
  build();$('gate').hidden=true;$('top').hidden=$('z').hidden=false;size();badge();document.fonts?.ready.then(draw)}
 async function enter(){const r=tok?await sync():await rpc('ft_open',{p_code:code});if(!r.ok)return r;prof=r.profiles;chg=r.changes;key=r.key;try{await load()}catch(e){console.error(e);return{ok:false,why:'net'}}return r}
 function gate(msg){const f=el('form',{onsubmit:async e=>{e.preventDefault();const b=f.querySelector('button');b.disabled=true;er.textContent='جارٍ الفتح…';code=$('g').value;const r=await enter();b.disabled=false;if(r.ok){mem.set('code',code);after()}else er.textContent=why(r)}},el('label',{htmlFor:'g'},'كود العائلة'),el('input',{id:'g',autocomplete:'off',maxLength:40,required:true}),el('button',{className:'p'},'دخول')),er=el('p',{className:'err',role:'alert'},msg||'');f.append(er);
