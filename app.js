@@ -30,6 +30,11 @@ function paint(){raf=0;if(!S)return;const now=performance.now();
  if(sv&&now-last<130&&snap.width==cv.width&&snap.height==cv.height){const r=v.k/sv.k;cx.setTransform(1,0,0,1,0,0);cx.fillStyle='#a9dcf8';cx.fillRect(0,0,cv.width,cv.height);cx.drawImage(snap,(v.x-sv.x*r)*dpr,(v.y-sv.y*r)*dpr,cv.width*r,cv.height*r);raf=requestAnimationFrame(paint);return}
  sharp();cost=performance.now()-now;requestAnimationFrame(()=>requestAnimationFrame(()=>{const d=performance.now()-now;if(d>70)slow=true}));if(cost>9||slow){snap.width=cv.width;snap.height=cv.height;sx.drawImage(cv,0,0);sv={...v}}else sv=null}
 function say(s,x,y,a,w,h,f){cx.save();cx.translate(x,y);cx.rotate(a);cx.font='700 100px Changa,Tahoma,sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.direction='rtl';const q=Math.min(w/Math.max(cx.measureText(s).width,1),h/62);cx.scale(q,q);cx.fillStyle=f;cx.fillText(s,0,0);cx.restore()}
+// flag of Palestine, x is its middle and y its top edge
+function flag(x,y,w){const h=w/2,l=x-w/2;cx.save();cx.shadowColor='rgba(0,0,0,.45)';cx.shadowBlur=3*dpr;cx.fillStyle='#fff';cx.fillRect(l-w*.05,y-w*.05,w*1.1,h+w*.1);cx.restore();
+ ['#000','#fff','#149954'].forEach((c,i)=>{cx.fillStyle=c;cx.fillRect(l,y+h*i/3,w,h/3+(i<2?w*.004:0))});cx.fillStyle='#e4312b';cx.beginPath();cx.moveTo(l,y);cx.lineTo(l+w/3,y+h/2);cx.lineTo(l,y+h);cx.fill()}
+// under the name when close, and never smaller than 20 screen pixels, so it shows on the whole tree
+const flagAt=p=>{const t=(p.leaf||p.br)?.t,b=p.box;if(p.leaf?.live)return[p.leaf.m[0],p.leaf.m[1]+9];if(!t)return[b[0]+b[2]/2,b[1]+b[3]+2];const a=t.a*Math.PI/180;return[t.x,t.y+Math.min((Math.abs(t.w*Math.sin(a))+Math.abs(t.h*Math.cos(a)))/2,t.h/2/Math.max(Math.abs(Math.cos(a)),.01))+2]};
 function sharp(){const k=v.k,x0=-v.x/k,y0=-v.y/k,x1=x0+vw/k,y1=y0+vh/k,see=(x,y,w,h)=>x<x1&&y<y1&&x+w>x0&&y+h>y0;
  cx.setTransform(dpr,0,0,dpr,0,0);cx.fillStyle='#8fd2f7';cx.fillRect(0,0,vw,vh);
  if(vh>H*k){cx.fillStyle='#557f22';cx.fillRect(0,v.y+H*k-1,vw,vh)}
@@ -61,6 +66,7 @@ function sharp(){const k=v.k,x0=-v.x/k,y0=-v.y/k,x1=x0+vw/k,y1=y0+vh/k,see=(x,y,
   if(t.t=='title'||t.t=='trunk'||t.t=='credit'){const n=t.t=='credit'?5:9;put(t,n,n,t.t=='trunk'?'#1a0d07':'#12222e',.55)}else if(t.t!='leaf'&&!t.o?.name)put(t,2,2.5,'#1a0d07',.6);
   const f=t.o&&hit.has(t.o.pid)&&t.t=='branch'?'#ffe62e':t.t=='trunk'&&hit.has('1')?'#ffe62e':col[t.c];if(t.o?.name)say(t.o.name,t.x,t.y,t.a*Math.PI/180,t.w,t.h,f);else put(t,0,0,f,1)}
  for(const l of S.leaves)if(l.live&&see(...l.b)&&k*30>4)say(by[l.pid].n||'؟',l.m[0],l.m[1],l.a,27,16,'#07180b')
+ for(const p of S.martyrs){const[x,y]=flagAt(p),w=Math.max(p.br?34:24,20/k);if(see(x-w,y,w*2,w))flag(x,y,w)}
  const c=cur;if(c&&c.box&&c.id!='1'){const b=c.box,p=14;cx.strokeStyle='#e0231c';cx.lineWidth=Math.max(4,3/k);cx.beginPath();cx.ellipse(b[0]+b[2]/2,b[1]+b[3]/2,b[2]/2*1.2+p,b[3]/2*1.2+p,0,0,7);cx.stroke()}
 }
 function zoomAt(x,y,f){used=true;const k0=v.k;v.k=Math.max(fitK()*.9,Math.min(MAX,k0*f));const r=v.k/k0;v.x=x-(x-v.x)*r;v.y=y-(y-v.y)*r;clamp();draw()}
@@ -92,7 +98,7 @@ function build(){// apply saved changes over the original tree
  for(const p of Object.values(by)){(kids[p.p]||=[]).push(p);p.s=norm(chain(p).map(q=>q.n).join(' '))}
  const ord=(a,b)=>{const x=a.id.split('.').map(Number),y=b.id.split('.').map(Number);for(let i=0;i<9;i++)if(x[i]!==y[i])return(x[i]||1e6)-(y[i]||1e6);return 0};for(const k in kids)kids[k].sort(ord);
  for(const p of Object.values(by))if(!p.box&&by[p.p]){const q=p.pos||place(by[p.p]);if(q)addLeaf(p,q)}
- draw()}
+ S.martyrs=Object.values(by).filter(p=>p.m?.state=='martyr'&&p.box);draw()}
 function pick(sx,sy){const x=(sx-v.x)/v.k,y=(sy-v.y)/v.k,s=14/v.k;for(let i=S.leaves.length;i--;){const l=S.leaves[i],b=l.b;if(x>b[0]&&y>b[1]&&x<b[0]+b[2]&&y<b[1]+b[3]&&oc.isPointInPath(l.p,x,y))return by[l.pid]}
  let best=null;for(const b of S.branches){const q=b.b,d=Math.hypot(Math.max(q[0]-x,0,x-q[0]-q[2]),Math.max(q[1]-y,0,y-q[1]-q[3]));if(d<Math.min(s,30)&&(!best||d<best[0]))best=[d,b]}if(best)return by[best[1].pid];const r=by['1'].box;return x>r[0]&&y>r[1]&&x<r[0]+r[2]&&y<r[1]+r[3]?by['1']:null}
 /* ---------- panels ---------- */
@@ -104,7 +110,7 @@ function open(p,move=true){cur=p;hits=chain(p);$('res').hidden=true;const d=data
  const tel=digits(d.phone||'').replace(/[^\d+]/g,''),wa=tel.replace(/^\+|^00/,'');
  const line=(t,x)=>x?[el('dt',{},t),el('dd',{},x)]:[];
  show(el('div',{className:'who'},d.photo&&/^data:image\/jpeg;base64,/.test(d.photo)?el('img',{src:d.photo,alt:''}):null,el('div',{},el('h2',{},!p.n&&f?'اسم مطلوب: ابن '+full(f):p.p?full(p):nm(p)),p.k?el('div',{className:'sub'},'الملقب '+p.k):null,
-   m.state=='martyr'?el('span',{className:'tag'},'الشهيد، رحمه الله'):m.state=='dead'?el('span',{className:'tag'},'رحمه الله'):null,!p.p&&p.id!='1'?el('span',{className:'tag'},'نسبه قيد المراجعة'):null)),
+   m.state=='martyr'?el('span',{className:'tag'},el('span',{className:'flag',role:'img','aria-label':'علم فلسطين'}),'الشهيد، رحمه الله'):m.state=='dead'?el('span',{className:'tag'},'رحمه الله'):null,!p.p&&p.id!='1'?el('span',{className:'tag'},'نسبه قيد المراجعة'):null)),
   m.note||m.date?el('p',{className:'sub'},[m.note,m.date].filter(Boolean).join('، ')):null,
   el('dl',{},line('سنة الميلاد',d.born||p.y&&String(p.y)),line('المهنة',d.job),line('الإقامة',[d.city,d.country].filter(Boolean).join('، ')),line('البريد',d.email&&el('a',{href:'mailto:'+encodeURIComponent(d.email).replace('%40','@')},d.email)),line('التلفون',tel&&el('span',{dir:'ltr'},d.phone))),
   tel?el('div',{className:'chips'},el('a',{className:'b',href:'tel:'+tel},'اتصال'),/^(\+|00)/.test(tel)?el('a',{className:'b',href:'https://wa.me/'+wa,target:'_blank',rel:'noopener'},'واتساب'):null):null,
@@ -205,8 +211,8 @@ async function load(){const b=new Uint8Array(await(await fetch('data.bin')).arra
  const bb=s=>{const n=s.match(/-?[\d.]+/g);let a=1e9,b=1e9,c=-1e9,e=-1e9;for(let i=0;i<n.length;i+=2){const x=+n[i],y=+n[i+1];a=Math.min(a,x);c=Math.max(c,x);b=Math.min(b,y);e=Math.max(e,y)}return[a-6,b-6,c-a+12,e-b+12]};
  for(const q of d.bg)if(q[0]=='p'){q[3]=+q[1].match(/L-10 (\d+)/)[1];q[1]=p2(q[1])}else if(q[0]=='s')q[1]=p2(q[1]);
  const gl={};for(const[k,[s,b]]of Object.entries(d.glyphs))gl[k]={p:p2(s),b};for(const l of d.leaves)l.p=p2(l.d);
- for(const t of d.texts){const b=gl[t.f+t.s].b;t.r2=Math.hypot(b[2]-b[0],b[3]-b[1])*t.k/2+10;t.w=(b[2]-b[0])*t.k;t.h=(b[3]-b[1])*t.k;t.o=t.t=='leaf'?d.leaves[t.r]:t.t=='branch'?d.branches[t.r]:null}
- base=d;S={...d,gl,stems:[],tree:p2(d.tree),twigs:d.twigs.map(t=>[p2(t[0]),t[1],bb(t[0])]),divs:d.divs.map(p2),stumps:d.stumps.map(p2),bark:d.bark.map(b=>[p2(b[0]),...b.slice(1)])};
+ for(const t of d.texts){const b=gl[t.f+t.s].b;t.r2=Math.hypot(b[2]-b[0],b[3]-b[1])*t.k/2+10;t.w=(b[2]-b[0])*t.k;t.h=(b[3]-b[1])*t.k;t.o=t.t=='leaf'?d.leaves[t.r]:t.t=='branch'?d.branches[t.r]:null;if(t.o)t.o.t=t}
+ base=d;S={...d,gl,stems:[],martyrs:[],tree:p2(d.tree),twigs:d.twigs.map(t=>[p2(t[0]),t[1],bb(t[0])]),divs:d.divs.map(p2),stumps:d.stumps.map(p2),bark:d.bark.map(b=>[p2(b[0]),...b.slice(1)])};
  build();$('gate').hidden=true;$('top').hidden=$('z').hidden=false;size();badge();document.fonts?.ready.then(draw)}
 async function enter(){const r=tok?await sync():await rpc('ft_open',{p_code:code});if(!r.ok)return r;prof=r.profiles;chg=r.changes;key=r.key;try{await load()}catch(e){console.error(e);return{ok:false,why:'net'}}return r}
 function gate(msg){const f=el('form',{onsubmit:async e=>{e.preventDefault();const b=f.querySelector('button');b.disabled=true;er.textContent='جارٍ الفتح…';code=$('g').value;const r=await enter();b.disabled=false;if(r.ok){mem.set('code',code);after()}else er.textContent=why(r)}},el('label',{htmlFor:'g'},'كود العائلة'),el('input',{id:'g',autocomplete:'off',maxLength:40,required:true}),el('button',{className:'p'},'دخول')),er=el('p',{className:'err',role:'alert'},msg||'');f.append(er);
