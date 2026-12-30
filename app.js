@@ -69,7 +69,7 @@ function sharp(){const k=v.k,x0=-v.x/k,y0=-v.y/k,x1=x0+vw/k,y1=y0+vh/k,see=(x,y,
   const f=t.o&&hit.has(t.o.pid)&&t.t=='branch'?'#ffe62e':t.t=='trunk'&&hit.has('1')?'#ffe62e':t.o&&S.whites.has(t.o.pid)?'#fff':col[t.c];if(t.o?.name)say(t.o.name,t.x,t.y,t.a*Math.PI/180,t.w,t.h,f);else put(t,0,0,f,1)}
  for(const l of S.leaves)if(l.live&&see(...l.b)&&k*30>4)say(by[l.pid].n||'؟',l.m[0],l.m[1],l.a,27*l.z,16*l.z,'#07180b')
  for(const l of S.labels)if(see(...l.b)&&l.h*k>2){const n=by[l.pid].n;say(n,l.x+2,l.y+2.5,l.a,l.w,l.h,'rgba(26,13,7,.6)');say(n,l.x,l.y,l.a,l.w,l.h,'#ffe62e');if(l.date){put(l.date,2,2.5,'#1a0d07',.6);put(l.date,0,0,'#fff',1)}}
- for(const l of S.limbs)if(see(...l.b)&&l.h*k>2){const n=by[l.pid].n||'؟';say(n,l.m[0]+.9,l.m[1]+1.1,l.a,l.w,l.h,'rgba(26,13,7,.7)');say(n,l.m[0],l.m[1],l.a,l.w,l.h,hit.has(l.pid)?'#ffe62e':'#fff')}
+ for(const l of S.limbs)if(see(...l.b)&&l.h*k>2){const n=by[l.pid].n||'؟';say(n,l.m[0]+.9,l.m[1]+1.1,l.a,l.w,l.h,'rgba(26,13,7,.7)');say(n,l.m[0],l.m[1],l.a,l.w,l.h,l.yl||hit.has(l.pid)?'#ffe62e':'#fff');if(l.date){const d=l.date;say(d.s,d.m[0]+1.6,d.m[1]+2,l.a,d.w,d.h,'rgba(26,13,7,.6)');say(d.s,...d.m,l.a,d.w,d.h,'#fff')}}
  for(const p of S.martyrs){const[x,y]=flagAt(p),w=Math.max(p.br?34:24,20/k);if(see(x-w,y,w*2,w))flag(x,y,w)}
  const c=cur;if(c&&c.box&&c.id!='1'){const b=c.box,p=14;cx.strokeStyle='#e0231c';cx.lineWidth=Math.max(4,3/k);cx.beginPath();cx.ellipse(b[0]+b[2]/2,b[1]+b[3]/2,b[2]/2*1.2+p,b[3]/2*1.2+p,0,0,7);cx.stroke()}
 }
@@ -96,7 +96,7 @@ const centre=(x,y,a,z)=>[x+Math.cos(a)*22*z,y+Math.sin(a)*22*z];
 const covers=(x,y,a,z)=>{const m=centre(x,y,a,z),R=25*z;for(let u=-R;u<=R;u+=Q)for(let w=-R;w<=R;w+=Q)if(u*u+w*w<=R*R&&lineAt(m[0]+u,m[1]+w))return true;return false};
 // free patch of sky near the father: [base x, base y, angle, stem x, stem y, size]
 function place(f,skip){const c=f.box?mid(f.box):[2070,2560];let best=null;const L=S.leaves.filter(l=>l!==skip&&Math.hypot(l.b[0]-c[0],l.b[1]-c[1])<720);
- for(const[z,pen]of[[1,0],[.8,40],[.62,85],[.5,130]])for(let r=f.leaf?34:28;r<520&&(!best||r+pen<best.cost);r+=9)for(let i=0;i<36;i++){const a=i/36*Math.PI*2,x=c[0]+Math.cos(a)*r,y=c[1]+Math.sin(a)*r,m=centre(x,y,a,z);if(m[1]>3440||m[1]<700||m[0]<60||m[0]>W-60)continue;
+ for(const[z,pen]of[[1,0],[.8,40],[.62,85],[.5,130]])for(let r=f.leaf?34:28;r<520&&(!best||r+pen<best.cost);r+=9)for(let i=0;i<36;i++){const a=i/36*Math.PI*2,x=c[0]+Math.cos(a)*r,y=c[1]+Math.sin(a)*r,m=centre(x,y,a,z);if(m[1]>3545||m[1]<700||m[0]<60||m[0]>W-60)continue;
   const R=26*z;if(L.some(l=>{const b=l.b,u=Math.max(b[0]-m[0],0,m[0]-b[0]-b[2]),w=Math.max(b[1]-m[1],0,m[1]-b[1]-b[3]);return u*u+w*w<R*R}))continue;
   let bad=woodAt(...m);for(let k=0;k<8&&!bad;k++)bad=woodAt(m[0]+Math.cos(k*.785)*R*1.1,m[1]+Math.sin(k*.785)*R*1.1);if(bad||covers(x,y,a,z))continue;
   let cost=r+pen,was=true,wood=!f.leaf;const q=curve(c[0],c[1],x,y),fb=f.box,n=Math.ceil(r/3);for(let t=1;t<n&&(!best||cost<best.cost);t++){const e=t/n,X=(1-e)**2*c[0]+2*e*(1-e)*q[0]+e*e*x,Y=(1-e)**2*c[1]+2*e*(1-e)*q[1]+e*e*y;
@@ -108,8 +108,8 @@ function addLeaf(p,pos){const[x,y,a,sx,sy,z=1]=pos,g=leafPath(x,y,a,46*z,34*z),l
 // a new wooden branch: l = [root x, root y, tip x, tip y, root width, tip width]; hide = old line work it replaces
 function addLimb(p,o){const[x0,y0,x1,y1,w0,w1]=o.l,a=Math.atan2(y1-y0,x1-x0),L=Math.hypot(x1-x0,y1-y0),c=Math.cos(a),n=Math.sin(a),P=(u,w)=>`${(x0+u*c-w*n).toFixed(1)} ${(y0+u*n+w*c).toFixed(1)}`,h=w0/2,t=w1/2;
  const d=`M${P(0,-h)}C${P(L*.35,-h*.8)} ${P(L*.7,-t)} ${P(L-t*.5,-t)}Q${P(L,-t)} ${P(L,-t*.5)}L${P(L,t*.5)}Q${P(L,t)} ${P(L-t*.5,t)}C${P(L*.7,t)} ${P(L*.35,h*.8)} ${P(0,h)}Z`,k=Math.max(w0,w1)/2+3;
- const b=[Math.min(x0,x1)-k,Math.min(y0,y1)-k,Math.abs(x1-x0)+2*k,Math.abs(y1-y0)+2*k],f=.56;
- p.limb={p:p2(d),b,pid:p.id,a:Math.abs(a)>Math.PI/2?a+Math.PI:a,m:[x0+(x1-x0)*f,y0+(y1-y0)*f],w:L*.76,h:w1*.72,hide:o.hide,c:o.c||'#7f5c3a',lw:Math.max(5,w0*.3),j:o.j?p2(`M${P(1,-h)}Q${P(-w0*.22,0)} ${P(1,h)}`):null};p.box=b;S.limbs.push(p.limb)}
+ const b=[Math.min(x0,x1)-k,Math.min(y0,y1)-k,Math.abs(x1-x0)+2*k,Math.abs(y1-y0)+2*k],f=o.f||.56;if(o.y)p.y=o.y;
+ p.limb={p:p2(d),b,pid:p.id,a:Math.abs(a)>Math.PI/2?a+Math.PI:a,m:[x0+(x1-x0)*f,y0+(y1-y0)*f],w:L*(o.tw||.76),h:w1*.72,yl:o.yl,date:o.date&&{s:o.date,m:[x0+(x1-x0)*o.df,y0+(y1-y0)*o.df],w:L*o.dw,h:w1*.6},hide:o.hide,c:o.c||'#7f5c3a',lw:Math.max(5,w0*.3),j:o.j?p2(`M${P(1,-h)}Q${P(-w0*.22,0)} ${P(1,h)}`):null};p.box=b;S.limbs.push(p.limb)}
 // a name written on wood that is already drawn: t = [x, y, angle, width, height], d = dividing line, white = main name it takes over from
 function addLabel(p,o){const[x,y,a,w,h]=o.t,c=Math.abs(Math.cos(a)),n=Math.abs(Math.sin(a)),W2=w*c+h*n,H2=w*n+h*c;p.box=[x-W2/2,y-H2/2,W2,H2];S.labels.push({x,y,a,w,h,d:p2(o.d),white:o.white,b:p.box,pid:p.id,date:o.date,moved:o.date&&o.date.s});if(o.y){p.y=o.y;if(by[o.white])delete by[o.white].y}}
 function build(){// apply saved changes over the original tree
