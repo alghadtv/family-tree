@@ -34,7 +34,7 @@ function say(s,x,y,a,w,h,f){cx.save();cx.translate(x,y);cx.rotate(a);cx.font='70
 function flag(x,y,w){const h=w/2,l=x-w/2;cx.save();cx.shadowColor='rgba(0,0,0,.45)';cx.shadowBlur=3*dpr;cx.fillStyle='#fff';cx.fillRect(l-w*.05,y-w*.05,w*1.1,h+w*.1);cx.restore();
  ['#000','#fff','#149954'].forEach((c,i)=>{cx.fillStyle=c;cx.fillRect(l,y+h*i/3,w,h/3+(i<2?w*.004:0))});cx.fillStyle='#e4312b';cx.beginPath();cx.moveTo(l,y);cx.lineTo(l+w/3,y+h/2);cx.lineTo(l,y+h);cx.fill()}
 // under the name when close, and never smaller than 20 screen pixels, so it shows on the whole tree
-const flagAt=p=>{const t=(p.leaf||p.br)?.t,b=p.box;if(p.leaf?.live)return[p.leaf.m[0],p.leaf.m[1]+9];if(!t)return[b[0]+b[2]/2,b[1]+b[3]+2];const a=t.a*Math.PI/180;return[t.x,t.y+Math.min((Math.abs(t.w*Math.sin(a))+Math.abs(t.h*Math.cos(a)))/2,t.h/2/Math.max(Math.abs(Math.cos(a)),.01))+2]};
+const flagAt=p=>{const t=(p.leaf||p.br)?.t,b=p.box;if(p.leaf?.live)return[p.leaf.m[0],p.leaf.m[1]+9*p.leaf.z];if(!t)return[b[0]+b[2]/2,b[1]+b[3]+2];const a=t.a*Math.PI/180;return[t.x,t.y+Math.min((Math.abs(t.w*Math.sin(a))+Math.abs(t.h*Math.cos(a)))/2,t.h/2/Math.max(Math.abs(Math.cos(a)),.01))+2]};
 function sharp(){const k=v.k,x0=-v.x/k,y0=-v.y/k,x1=x0+vw/k,y1=y0+vh/k,see=(x,y,w,h)=>x<x1&&y<y1&&x+w>x0&&y+h>y0;
  cx.setTransform(dpr,0,0,dpr,0,0);cx.fillStyle='#8fd2f7';cx.fillRect(0,0,vw,vh);
  if(vh>H*k){cx.fillStyle='#557f22';cx.fillRect(0,v.y+H*k-1,vw,vh)}
@@ -65,7 +65,7 @@ function sharp(){const k=v.k,x0=-v.x/k,y0=-v.y/k,x1=x0+vw/k,y1=y0+vh/k,see=(x,y,
  for(const t of S.texts){const r=t.r2;if(!see(t.x-r,t.y-r,2*r,2*r)||r*k<2)continue;
   if(t.t=='title'||t.t=='trunk'||t.t=='credit'){const n=t.t=='credit'?5:9;put(t,n,n,t.t=='trunk'?'#1a0d07':'#12222e',.55)}else if(t.t!='leaf'&&!t.o?.name)put(t,2,2.5,'#1a0d07',.6);
   const f=t.o&&hit.has(t.o.pid)&&t.t=='branch'?'#ffe62e':t.t=='trunk'&&hit.has('1')?'#ffe62e':col[t.c];if(t.o?.name)say(t.o.name,t.x,t.y,t.a*Math.PI/180,t.w,t.h,f);else put(t,0,0,f,1)}
- for(const l of S.leaves)if(l.live&&see(...l.b)&&k*30>4)say(by[l.pid].n||'؟',l.m[0],l.m[1],l.a,27,16,'#07180b')
+ for(const l of S.leaves)if(l.live&&see(...l.b)&&k*30>4)say(by[l.pid].n||'؟',l.m[0],l.m[1],l.a,27*l.z,16*l.z,'#07180b')
  for(const p of S.martyrs){const[x,y]=flagAt(p),w=Math.max(p.br?34:24,20/k);if(see(x-w,y,w*2,w))flag(x,y,w)}
  const c=cur;if(c&&c.box&&c.id!='1'){const b=c.box,p=14;cx.strokeStyle='#e0231c';cx.lineWidth=Math.max(4,3/k);cx.beginPath();cx.ellipse(b[0]+b[2]/2,b[1]+b[3]/2,b[2]/2*1.2+p,b[3]/2*1.2+p,0,0,7);cx.stroke()}
 }
@@ -79,25 +79,35 @@ const p2=s=>new Path2D(s);
 function leafPath(x,y,a,l,w){const c=Math.cos(a),s=Math.sin(a),h=w/2,P=[[0,0],[-l*.16,-h*.35],[-l*.1,-h*1.12],[l*.22,-h],[l*.55,-h*.92],[l*.82,-h*.34],[l,0],[l*.82,h*.34],[l*.55,h*.92],[l*.22,h],[-l*.1,h*1.12],[-l*.16,h*.35],[0,0]].map(([u,q])=>[x+u*c-q*s,y+u*s+q*c]);
  let d=`M${P[0]}`;for(let i=1;i<13;i+=3)d+=`C${P[i]} ${P[i+1]} ${P[i+2]}`;const X=P.map(q=>q[0]),Y=P.map(q=>q[1]),x0=Math.min(...X),y0=Math.min(...Y);return{p:p2(d),b:[x0-3,y0-3,Math.max(...X)-x0+6,Math.max(...Y)-y0+6]}}
 const mid=b=>[b[0]+b[2]/2,b[1]+b[3]/2];
-// first free patch of sky near the father: [base x, base y, angle, stem x, stem y]
+// a coarse picture of every descent line, so that a new leaf never covers one
+const Q=3,iw=Math.ceil(W/Q),ih=Math.ceil(H/Q),ic=document.createElement('canvas');let ix=null,ink=null,wd=null;
 const oc=document.createElement('canvas').getContext('2d');
-function place(f){const c=f.box?mid(f.box):[2070,2560],L=46,far=f.leaf?18:0;let best=null;
- for(let r=30+far;r<620;r+=11)for(let i=0;i<30;i++){const a=i/30*Math.PI*2,x=c[0]+Math.cos(a)*r,y=c[1]+Math.sin(a)*r,m=[x+Math.cos(a)*L/2,y+Math.sin(a)*L/2];if(m[1]>3440||m[1]<700||m[0]<60||m[0]>W-60)continue;
-  let bad=false;for(const l of S.leaves){const b=l.b,dx=Math.max(b[0]-m[0],0,m[0]-b[0]-b[2]),dy=Math.max(b[1]-m[1],0,m[1]-b[1]-b[3]);if(dx*dx+dy*dy<27*27){bad=true;break}}if(bad)continue;
-  for(let j=0;j<8&&!bad;j++)bad=oc.isPointInPath(S.tree,m[0]+Math.cos(j*.785)*30,m[1]+Math.sin(j*.785)*30,'evenodd');if(bad||oc.isPointInPath(S.tree,...m,'evenodd'))continue;
-  let cost=r;for(let t=1;t<12;t++){const q=[c[0]+(x-c[0])*t/12,c[1]+(y-c[1])*t/12];for(const l of S.leaves)if(l!==f.leaf&&oc.isPointInPath(l.p,...q))cost+=55;if(!f.leaf&&t>3&&oc.isPointInPath(S.tree,...q,'evenodd'))cost+=25}
-  if(!best||cost<best.cost)best={cost,pos:[x,y,a,c[0],c[1]].map(z=>+z.toFixed(2))}}
+function inkStart(){if(!wd){const c=document.createElement('canvas');c.width=iw;c.height=ih;const x=c.getContext('2d',{willReadFrequently:true});x.scale(1/Q,1/Q);x.fill(S.tree,'evenodd');wd=x.getImageData(0,0,iw,ih).data}
+ ic.width=iw;ic.height=ih;ix=ic.getContext('2d',{willReadFrequently:true});ix.scale(1/Q,1/Q);ix.lineCap='round';ix.strokeStyle='#000';for(const t of S.twigs){ix.lineWidth=t[1];ix.stroke(t[0])}ink=null}
+const lines=()=>ink||(ink=ix.getImageData(0,0,iw,ih).data),lineAt=(x,y)=>lines()[((y/Q|0)*iw+(x/Q|0))*4+3]>70;
+const woodAt=(x,y)=>x>0&&y>0&&x<W&&y<H&&wd[((y/Q|0)*iw+(x/Q|0))*4+3]>100;
+const curve=(sx,sy,x,y)=>[(sx+x)/2+(y-sy)*.12,(sy+y)/2-(x-sx)*.12];
+const centre=(x,y,a,z)=>[x+Math.cos(a)*22*z,y+Math.sin(a)*22*z];
+const covers=(x,y,a,z)=>{const m=centre(x,y,a,z),R=25*z;for(let u=-R;u<=R;u+=Q)for(let w=-R;w<=R;w+=Q)if(u*u+w*w<=R*R&&lineAt(m[0]+u,m[1]+w))return true;return false};
+// free patch of sky near the father: [base x, base y, angle, stem x, stem y, size]
+function place(f,skip){const c=f.box?mid(f.box):[2070,2560];let best=null;const L=S.leaves.filter(l=>l!==skip&&Math.hypot(l.b[0]-c[0],l.b[1]-c[1])<720);
+ for(const[z,pen]of[[1,0],[.8,40],[.62,85],[.5,130]])for(let r=f.leaf?34:28;r<520&&(!best||r+pen<best.cost);r+=9)for(let i=0;i<36;i++){const a=i/36*Math.PI*2,x=c[0]+Math.cos(a)*r,y=c[1]+Math.sin(a)*r,m=centre(x,y,a,z);if(m[1]>3440||m[1]<700||m[0]<60||m[0]>W-60)continue;
+  const R=26*z;if(L.some(l=>{const b=l.b,u=Math.max(b[0]-m[0],0,m[0]-b[0]-b[2]),w=Math.max(b[1]-m[1],0,m[1]-b[1]-b[3]);return u*u+w*w<R*R}))continue;
+  let bad=woodAt(...m);for(let k=0;k<8&&!bad;k++)bad=woodAt(m[0]+Math.cos(k*.785)*R*1.1,m[1]+Math.sin(k*.785)*R*1.1);if(bad||covers(x,y,a,z))continue;
+  let cost=r+pen,was=true,wood=!f.leaf;const q=curve(c[0],c[1],x,y),fb=f.box,n=Math.ceil(r/3);for(let t=1;t<n&&(!best||cost<best.cost);t++){const e=t/n,X=(1-e)**2*c[0]+2*e*(1-e)*q[0]+e*e*x,Y=(1-e)**2*c[1]+2*e*(1-e)*q[1]+e*e*y;
+   if(fb&&X>fb[0]-4&&X<fb[0]+fb[2]+4&&Y>fb[1]-4&&Y<fb[1]+fb[3]+4)continue;const k=lineAt(X,Y);if(k&&!was)cost+=130;was=k;const d=woodAt(X,Y);if(d&&!wood)cost+=260;wood=d;if(t%3==0){if(L.some(l=>l!==f.leaf&&X>l.b[0]&&X<l.b[0]+l.b[2]&&Y>l.b[1]&&Y<l.b[1]+l.b[3]&&oc.isPointInPath(l.p,X,Y)))cost+=90;if(d)cost+=6}}
+  if(!best||cost<best.cost)best={cost,pos:[x,y,a,c[0],c[1],z].map(g=>+g.toFixed(2))}}
  return best&&best.pos}
-function addLeaf(p,pos){const[x,y,a,sx,sy]=pos,g=leafPath(x,y,a,46,34),l={...g,pid:p.id,live:1,ask:!p.n,a:Math.cos(a)<0?a+Math.PI:a,m:[x+Math.cos(a)*18,y+Math.sin(a)*18]};S.leaves.push(l);p.leaf=l;p.box=l.b;
- const f=by[p.p],d=`M${sx} ${sy}Q${(sx+x)/2+(y-sy)*.12} ${(sy+y)/2-(x-sx)*.12} ${x} ${y}`;S.stems.push([p2(d),!!(f&&f.leaf)])}
+function addLeaf(p,pos){const[x,y,a,sx,sy,z=1]=pos,g=leafPath(x,y,a,46*z,34*z),l={...g,pid:p.id,live:1,ask:!p.n,z,a:Math.cos(a)<0?a+Math.PI:a,m:[x+Math.cos(a)*18*z,y+Math.sin(a)*18*z]};S.leaves.push(l);p.leaf=l;p.box=l.b;
+ const q=curve(sx,sy,x,y),d=p2(`M${sx} ${sy}Q${q[0]} ${q[1]} ${x} ${y}`);S.stems.push([d]);ix.lineWidth=4;ix.stroke(d);ink=null}
 function build(){// apply saved changes over the original tree
- S.leaves=base.leaves.slice();S.stems=[];by={};kids={};for(const l of S.leaves){delete l.name;delete l.pid}for(const b of base.branches){delete b.name;delete b.pid}
+ S.leaves=base.leaves.slice();S.stems=[];inkStart();by={};kids={};for(const l of S.leaves){delete l.name;delete l.pid}for(const b of base.branches){delete b.name;delete b.pid}
  for(const o of base.people){const p={...o};by[p.id]=p;if(p.r){const t=p.r[0]=='l'?base.leaves[+p.r.slice(1)]:base.branches[+p.r.slice(1)];t.pid=p.id;p.box=t.b;if(p.r[0]=='l')p.leaf=t;else p.br=t}}
  by['1'].box=[1790,3780,570,340];
  for(const c of chg){let p=by[c.id];if(!p){if(!c.added)continue;p=by[c.id]={id:c.id,n:'',p:c.parent,pos:c.pos,neu:1}}if(c.name){if(p.n!=c.name){const t=p.leaf||p.br;if(t)t.name=c.name}p.n=c.name}if(c.parent&&by[c.parent]&&!chain(by[c.parent]).includes(p)){p.p=c.parent;delete p.g}if(c.pos)p.pos=c.pos;if(c.mark)p.m=c.mark}
  for(const p of Object.values(by)){(kids[p.p]||=[]).push(p);p.s=norm(chain(p).map(q=>q.n).join(' '))}
  const ord=(a,b)=>{const x=a.id.split('.').map(Number),y=b.id.split('.').map(Number);for(let i=0;i<9;i++)if(x[i]!==y[i])return(x[i]||1e6)-(y[i]||1e6);return 0};for(const k in kids)kids[k].sort(ord);
- for(const p of Object.values(by))if(!p.box&&by[p.p]){const q=p.pos||place(by[p.p]);if(q)addLeaf(p,q)}
+ for(const p of Object.values(by))if(!p.box&&by[p.p]){const q=p.pos&&(p.pos[6]||!covers(p.pos[0],p.pos[1],p.pos[2],p.pos[5]||1))?p.pos:place(by[p.p]);if(q)addLeaf(p,q)}
  S.martyrs=Object.values(by).filter(p=>p.m?.state=='martyr'&&p.box);draw()}
 function pick(sx,sy){const x=(sx-v.x)/v.k,y=(sy-v.y)/v.k,s=14/v.k;for(let i=S.leaves.length;i--;){const l=S.leaves[i],b=l.b;if(x>b[0]&&y>b[1]&&x<b[0]+b[2]&&y<b[1]+b[3]&&oc.isPointInPath(l.p,x,y))return by[l.pid]}
  let best=null;for(const b of S.branches){const q=b.b,d=Math.hypot(Math.max(q[0]-x,0,x-q[0]-q[2]),Math.max(q[1]-y,0,y-q[1]-q[3]));if(d<Math.min(s,30)&&(!best||d<best[0]))best=[d,b]}if(best)return by[best[1].pid];const r=by['1'].box;return x>r[0]&&y>r[1]&&x<r[0]+r[2]&&y<r[1]+r[3]?by['1']:null}
@@ -147,12 +157,15 @@ async function mine(p,boss=false){const old=boss?{data:adm.full[p.id]||{},vis:Ob
 const act=async(a,p)=>{const r=await rpc('ft_admin',{p_token:tok,p_action:a,p});if(!r.ok){toast(why(r));if(r.why=='login'){tok='';mem.set('tok','');adm=null;badge()}}return r};
 async function sync(){const r=await act('open',{});if(r.ok){adm=r;prof=r.profiles;chg=r.changes;key=r.key;if(S)build();badge()}return r}
 function badge(){const n=adm?adm.reqs.length:0;$('menu').replaceChildren('☰',...(n?[el('i',{},String(n))]:[]))}
+let moving=null;
+function moveTo(p,sx,sy){const x=(sx-v.x)/v.k,y=(sy-v.y)/v.k,f=by[p.p],c=f.box?mid(f.box):[2070,2560],a=Math.atan2(y-c[1],x-c[0]),z=p.leaf.z,P=[x-Math.cos(a)*22*z,y-Math.sin(a)*22*z,a,c[0],c[1],z,1].map(g=>+g.toFixed(2));
+ moving=null;act('set',{person:p.id,added:!!p.neu,pos:P}).then(async r=>{if(r.ok){await sync();toast('انتقلت الورقة');cur=by[p.id];draw()}})}
 function admCard(p){const m=p.m||{},st=el('select',{id:'m_s'},[['','على قيد الحياة / غير محدد'],['dead','رحمه الله'],['martyr','شهيد']].map(([a,t])=>el('option',{value:a,selected:(m.state||'')==a},t)));
  const go=async(a,x)=>{const r=await act(a,x);if(r.ok){await sync();toast('حُفظ');if(by[p.id])open(by[p.id],false);else close()}};
  return el('details',{className:'card'},el('summary',{},'أدوات المسؤول'),p.g&&by[p.g]?el('div',{className:'acts'},el('p',{},'الأب المقترح: '+full(by[p.g])),el('button',{className:'p',on:()=>go('set',{person:p.id,parent:p.g})},'اعتماد هذا الأب')):null,
   p.id!='1'?[field('الاسم','m_n',{value:p.n,maxLength:60}),field('اختيار أب آخر: اكتب اسمه واسم أبيه','m_f',{oninput:e=>{const q=norm(e.target.value);$('m_r').replaceChildren(...(q.length<3?[]:Object.values(by).filter(x=>x!==p&&x.n&&x.s.startsWith(q)&&!chain(x).includes(p)).slice(0,8).map(x=>el('button',{on:()=>go('set',{person:p.id,parent:x.id})},full(x)))))}}),el('div',{id:'m_r',className:'chips'})]:null,
   el('label',{htmlFor:'m_s'},'الحالة'),st,field('التاريخ','m_d',{value:m.date||'',maxLength:30}),field('ملاحظة تظهر للعائلة','m_t',{value:m.note||'',maxLength:200}),
-  el('div',{className:'acts'},el('button',{className:'p',on:()=>go('set',{person:p.id,...(p.id!='1'&&$('m_n').value.trim()!=p.n?{name:$('m_n').value.trim()}:{}),mark:{state:$('m_s').value,date:$('m_d').value.trim(),note:$('m_t').value.trim()}})},'حفظ'),adm.full[p.id]?el('button',{className:'d',on:()=>go('delprof',{person:p.id})},'حذف بيانات التواصل'):null,p.neu?el('button',{className:'d',on:()=>go('undo',{person:p.id})},'حذف هذه الورقة المضافة'):null))}
+  el('div',{className:'acts'},el('button',{className:'p',on:()=>go('set',{person:p.id,...(p.id!='1'&&$('m_n').value.trim()!=p.n?{name:$('m_n').value.trim()}:{}),mark:{state:$('m_s').value,date:$('m_d').value.trim(),note:$('m_t').value.trim()}})},'حفظ'),adm.full[p.id]?el('button',{className:'d',on:()=>go('delprof',{person:p.id})},'حذف بيانات التواصل'):null,p.leaf?.live&&p.p?el('button',{on:()=>{moving=p;close();focus(p);toast('اضغط على المكان الجديد للورقة')}},'تغيير مكان الورقة'):null,p.neu?el('button',{className:'d',on:()=>go('undo',{person:p.id})},'حذف هذه الورقة المضافة'):null))}
 function inbox(){const K={profile:'بيانات شخصية',child:'ابن ناقص',fix:'تصحيح',missing:'اسم مطلوب'};
  show(el('h2',{},`الطلبات (${adm.reqs.length})`),adm.reqs.length?adm.reqs.map(r=>{const p=by[r.person],d=r.payload;let inp=null;
   const done=async(b,a)=>lock(b,async()=>{const x={id:r.id};if(a=='ok'){if(inp){x.name=inp.value.trim();if(r.kind!='fix'&&!x.name)return toast('اكتب الاسم')}if(r.kind=='child'&&p)x.pos=place(p)}const q=await act(a,x);if(q.ok||q.why=='gone'){await sync();toast(a=='ok'?'اعتُمد وظهر في الشجرة':'رُفض');inbox()}});
@@ -201,7 +214,7 @@ cv.addEventListener('pointermove',e=>{const p=P.get(e.pointerId);if(!p)return;co
  if(P.size==1){const dx=n[0]-p[0],dy=n[1]-p[1];moved+=Math.abs(dx)+Math.abs(dy);used=true;v.x+=dx;v.y+=dy;vel=[vel[0]*.6+dx*.4,vel[1]*.6+dy*.4];clamp();draw();P.set(e.pointerId,n)}
  else if(P.size==2){const o=[...P].find(z=>z[0]!=e.pointerId)[1],d0=Math.hypot(p[0]-o[0],p[1]-o[1]),d1=Math.hypot(n[0]-o[0],n[1]-o[1]);v.x+=(n[0]-p[0])/2;v.y+=(n[1]-p[1])/2;P.set(e.pointerId,n);zoomAt((n[0]+o[0])/2,(n[1]+o[1])/2,d1/Math.max(d0,8))}});
 const up=e=>{if(!P.delete(e.pointerId)||P.size)return;
- if(moved<9&&e.type=='pointerup'&&S){const n=performance.now(),p=v.k*40>9?pick(e.clientX,e.clientY):null;if(p){open(p,v.k*Math.max(p.box[2],40)<70);return}if(n-lastTap<320){lastTap=0;zoomAt(e.clientX,e.clientY,2.6)}else{lastTap=n;if(!sheet.hidden)close()}}
+ if(moved<9&&e.type=='pointerup'&&S){if(moving)return moveTo(moving,e.clientX,e.clientY);const n=performance.now(),p=v.k*40>9?pick(e.clientX,e.clientY):null;if(p){open(p,v.k*Math.max(p.box[2],40)<70);return}if(n-lastTap<320){lastTap=0;zoomAt(e.clientX,e.clientY,2.6)}else{lastTap=n;if(!sheet.hidden)close()}}
  else if(!calm&&Math.hypot(...vel)>3&&moved!=99){const g=()=>{vel=vel.map(a=>a*.93);v.x+=vel[0];v.y+=vel[1];clamp();draw();if(Math.hypot(...vel)>.4)anim=requestAnimationFrame(g)};anim=requestAnimationFrame(g)}};
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);addEventListener('keydown',e=>{if(e.key=='Escape'&&!sheet.hidden)close()});
 addEventListener('resize',size);
