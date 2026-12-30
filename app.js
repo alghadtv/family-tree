@@ -4,7 +4,7 @@ const W=4081,H=4464,FAM='أبو نحل',$=i=>document.getElementById(i),cv=$('c'
 const mem={get:k=>{try{return localStorage.getItem('ft_'+k)||''}catch{return ''}},set:(k,v)=>{try{v?localStorage.setItem('ft_'+k,v):localStorage.removeItem('ft_'+k)}catch{}}};
 const hex=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(b=>b.toString(16).padStart(2,'0')).join('');
 if(!mem.get('own'))mem.set('own',hex(20));
-let S=null,v={x:0,y:0,k:.1},vw=0,vh=0,dpr=1,raf=0,anim=0,used=false,cur=null,hits=[],code=mem.get('code'),tok=mem.get('tok'),adm=null,key='',prof={},chg=[],by={},kids={},base=null;
+let after=()=>{},S=null,v={x:0,y:0,k:.1},vw=0,vh=0,dpr=1,raf=0,anim=0,used=false,cur=null,hits=[],code=mem.get('code'),tok=mem.get('tok'),adm=null,key='',prof={},chg=[],by={},kids={},base=null;
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 async function rpc(f,b){try{const r=await fetch(API+f,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(b)});if(!r.ok)return{ok:false,why:'srv'};return await r.json()}catch{return{ok:false,why:'net'}}}
 const WHY={srv:'حدث خطأ في الخادم، وليس في الإنترنت عندك. أبلغ المسؤول.',net:'لا يوجد اتصال. تحقق من الإنترنت وحاول مرة أخرى.',code:'الكود غير صحيح.',wait:'محاولات كثيرة. انتظر ربع ساعة ثم حاول.',setup:'التطبيق لم يُفعَّل بعد.',bad:'البيانات ناقصة أو غير صحيحة.',minor:'بيانات التواصل لمن عمره 18 سنة أو أكثر فقط.',login:'انتهت جلسة الإدارة. سجّل الدخول من جديد.',used:'رابط التفعيل غير صالح أو استُخدم من قبل.',short:'كلمة الإدارة 8 أحرف على الأقل، وكود العائلة 5 على الأقل، ولا يتشابهان.',gone:'هذا الطلب عولج من قبل.',none:'لا توجد بيانات محفوظة من هذا الجهاز.'};
@@ -110,7 +110,7 @@ function open(p,move=true){cur=p;hits=chain(p);$('res').hidden=true;const d=data
   tel?el('div',{className:'chips'},el('a',{className:'b',href:'tel:'+tel},'اتصال'),/^(\+|00)/.test(tel)?el('a',{className:'b',href:'https://wa.me/'+wa,target:'_blank',rel:'noopener'},'واتساب'):null):null,
   c.length>1?[el('h3',{},'خط النسب'),chips(c.slice(1))]:null,k.length?[el('h3',{},`الأبناء (${k.length})`),chips(k)]:null,sib.length?[el('h3',{},`الإخوة (${sib.length})`),chips(sib)]:null,
   adm?admCard(p):null,
-  el('div',{className:'acts'},p.id=='1'?null:!p.n?el('button',{className:'p',on:()=>ask(p,'missing')},'أعرف هذا الاسم'):[dead?null:el('button',{className:'p',on:()=>mine(p)},'هذه ورقتي: أضف بياناتي'),el('button',{on:()=>ask(p,'child')},'أضف ابنًا ناقصًا'),el('button',{on:()=>ask(p,'fix')},p.p?'صحّح هذا الاسم':'أعرف نسب هذا الشخص')]));
+  el('div',{className:'acts'},p.id=='1'?null:!p.n?el('button',{className:'p',on:()=>ask(p,'missing')},'أعرف هذا الاسم'):[dead?null:el('button',{className:'p',on:()=>mine(p)},'هذه ورقتي: أضف بياناتي'),el('button',{on:()=>ask(p,'child')},'أضف ابنًا ناقصًا'),el('button',{on:()=>ask(p,'fix')},p.p?'صحّح هذا الاسم':'أعرف نسب هذا الشخص')],el('button',{on:()=>share(p,()=>open(p,false))},'مشاركة هذه الورقة')));
  if(move)focus(p);draw()}
 const field=(t,id,p={})=>[el('label',{htmlFor:id},t),el('input',{id,...p})];
 const sender=()=>{const o={name:$('s_n').value.trim(),phone:digits($('s_p').value.trim())};mem.set('me',JSON.stringify(o));return o};
@@ -153,9 +153,24 @@ function inbox(){const K={profile:'بيانات شخصية',child:'ابن ناق
    el('p',{className:'sub'},'المرسل: '+(r.sender.name||'؟')+(r.sender.phone?' · '+r.sender.phone:'')),
    el('div',{className:'row'},p?el('button',{className:'p',on:e=>done(e.target,'ok')},'قبول'):null,el('button',{className:'d',on:e=>done(e.target,'no')},'رفض'),p?el('button',{on:()=>open(p)},'عرض'):null))}):el('p',{},'لا توجد طلبات جديدة.'),el('div',{className:'acts'},el('button',{on:menu},'رجوع')))}
 function list(t,sub,a){show(el('h2',{},`${t} (${a.length})`),el('p',{className:'sub'},sub),a.map(p=>el('button',{style:'display:block;width:100%;text-align:start;margin:6px 0',on:()=>open(p)},p.n?nm(p)+(p.g&&by[p.g]&&adm?'، المقترح: ابن '+full(by[p.g]):''):'ابن '+full(by[p.p]))),el('div',{className:'acts'},el('button',{on:menu},'رجوع')))}
+/* ---------- sharing: only the admin's link carries the family code, after the #, so it never reaches any server ---------- */
+const link=(c,p)=>{const h=[c?'c='+encodeURIComponent(c):'',p?'p='+p.id:''].filter(Boolean).join('&');return location.origin+location.pathname+(h?'#'+h:'')};
+async function copy(t){try{await navigator.clipboard.writeText(t)}catch{const a=el('textarea',{value:t,style:'position:fixed;opacity:0'});document.body.append(a);a.select();document.execCommand('copy');a.remove()}toast('نُسخ')}
+function share(p,back){const direct=!!adm;let u=link('',p),ok=false;const who=p?full(p)+'، في شجرة العائلة':'شجرة عائلة آل '+FAM;
+ const text=()=>`${who}\n${u}`+(direct&&ok?'\nيفتح مباشرة دون كود. للعائلة فقط، لا ترسله لغيرها.':'\nيفتح بكود العائلة.');
+ const box=el('p',{className:'link',dir:'ltr'},u),info=el('p',{className:'sub',role:'status'},'');
+ const upd=()=>{u=link(ok?code:'',p);box.textContent=u;info.textContent=ok?'رابط مباشر: من يضغط عليه يدخل فورًا دون كتابة الكود. أرسله للعائلة فقط.':'رابط عادي: يطلب كود العائلة عند الفتح.'};
+ const sw=el('input',{type:'checkbox',checked:direct,disabled:true,onchange:e=>{ok=e.target.checked;upd()}});
+ show(el('h2',{},p?'مشاركة هذه الورقة':'مشاركة التطبيق'),el('p',{className:'sub'},who),direct?el('label',{className:'c'},sw,el('span',{},'رابط مباشر دون كتابة الكود')):null,info,box,
+  el('div',{className:'acts'},navigator.share?el('button',{className:'p',on:async()=>{try{await navigator.share({title:who,text:text()})}catch{}}},'مشاركة عبر أي تطبيق'):null,
+   el('button',{className:'wa',on:()=>window.open('https://wa.me/?text='+encodeURIComponent(text()),'_blank','noopener')},'واتساب'),
+   el('button',{className:'ms',on:async()=>{await copy(u);if(/Android|iPhone|iPad/i.test(navigator.userAgent)){location.href='fb-messenger://share/?link='+encodeURIComponent(u);toast('إن لم يفتح ماسنجر: الرابط منسوخ، الصقه في المحادثة')}else{window.open('https://www.messenger.com/','_blank','noopener');toast('نُسخ الرابط، الصقه في المحادثة')}}},'ماسنجر'),
+   el('button',{on:()=>copy(u)},'نسخ الرابط'),el('button',{on:()=>copy(text())},'نسخ الرسالة كاملة'),el('button',{on:back},'رجوع')));
+ upd();if(direct)(async()=>{const r=code?await rpc('ft_open',{p_code:code}):{ok:false};sw.disabled=!r.ok;ok=r.ok;sw.checked=ok;upd();if(!r.ok&&r.why!='net')info.textContent='الكود المحفوظ على هذا الجهاز قديم. اضبطه من «تغيير كود العائلة» لتوليد رابط مباشر.'})()}
 function menu(){const A=Object.values(by),un=A.filter(p=>!p.n),ex=A.filter(p=>!p.p&&p.id!='1');
  show(el('h2',{},'شجرة عائلة آل '+FAM),el('p',{className:'sub'},`${A.filter(p=>p.n).length} اسمًا في الشجرة`),el('div',{className:'acts'},
   adm?[el('button',{className:'p',on:async()=>{await sync();inbox()}},`طلبات العائلة (${adm.reqs.length})`)]:null,
+  el('button',{className:adm?'':'p',on:()=>share(null,menu)},'مشاركة التطبيق'),
   el('button',{on:()=>list('أسماء مطلوبة','اضغط على الاسم الذي تعرفه.',un)},`أسماء مطلوبة (${un.length})`),
   el('button',{on:()=>list('نسب قيد المراجعة',adm?'افتح الاسم، ثم «أدوات المسؤول» لاعتماد الأب.':'أسماء في الشجرة لم يتأكد اسم والدها. ساعدنا إن كنت تعرف.',ex)},`نسب قيد المراجعة (${ex.length})`),
   el('button',{on:help},'كيف أستخدم التطبيق؟'),
@@ -192,10 +207,11 @@ async function load(){const b=new Uint8Array(await(await fetch('data.bin')).arra
  base=d;S={...d,gl,stems:[],tree:p2(d.tree),twigs:d.twigs.map(t=>[p2(t[0]),t[1],bb(t[0])]),divs:d.divs.map(p2),stumps:d.stumps.map(p2),bark:d.bark.map(b=>[p2(b[0]),...b.slice(1)])};
  build();$('gate').hidden=true;$('top').hidden=$('z').hidden=false;size();badge();document.fonts?.ready.then(draw)}
 async function enter(){const r=tok?await sync():await rpc('ft_open',{p_code:code});if(!r.ok)return r;prof=r.profiles;chg=r.changes;key=r.key;try{await load()}catch(e){console.error(e);return{ok:false,why:'net'}}return r}
-function gate(msg){const f=el('form',{onsubmit:async e=>{e.preventDefault();const b=f.querySelector('button');b.disabled=true;er.textContent='جارٍ الفتح…';code=$('g').value;const r=await enter();b.disabled=false;if(r.ok)mem.set('code',code);else er.textContent=why(r)}},el('label',{htmlFor:'g'},'كود العائلة'),el('input',{id:'g',autocomplete:'off',maxLength:40,required:true}),el('button',{className:'p'},'دخول')),er=el('p',{className:'err',role:'alert'},msg||'');f.append(er);
+function gate(msg){const f=el('form',{onsubmit:async e=>{e.preventDefault();const b=f.querySelector('button');b.disabled=true;er.textContent='جارٍ الفتح…';code=$('g').value;const r=await enter();b.disabled=false;if(r.ok){mem.set('code',code);after()}else er.textContent=why(r)}},el('label',{htmlFor:'g'},'كود العائلة'),el('input',{id:'g',autocomplete:'off',maxLength:40,required:true}),el('button',{className:'p'},'دخول')),er=el('p',{className:'err',role:'alert'},msg||'');f.append(er);
  $('gate').replaceChildren(el('img',{src:'icon-192.png',alt:''}),el('h1',{},'شجرة العائلة'),el('p',{},'الكود موجود في جروب العائلة'),f)}
 function setup(t){const er=el('p',{className:'err',role:'alert'}),f=el('form',{onsubmit:async e=>{e.preventDefault();const a=$('g1').value,c=$('g3').value;if(a!==$('g2').value)return er.textContent='كلمتا الإدارة غير متطابقتين';const b=f.querySelector('button');b.disabled=true;er.textContent='جارٍ الحفظ…';let r=await rpc('ft_setup',{p_setup:t,p_admin:a,p_code:c});if(r.ok){history.replaceState(null,'',location.pathname);mem.set('code',code=c);r=await rpc('ft_login',{p_admin:a});if(r.ok){tok=r.token;mem.set('tok',tok);r=await enter();if(r.ok)menu()}}b.disabled=false;if(!r.ok)er.textContent=why(r)}},
   el('p',{},el('b',{},'تفعيل التطبيق (مرة واحدة)')),el('label',{htmlFor:'g1'},'كلمة الإدارة: لك وحدك'),el('input',{id:'g1',type:'password',autocomplete:'new-password',required:true,minLength:8}),el('label',{htmlFor:'g2'},'أعد كتابة كلمة الإدارة'),el('input',{id:'g2',type:'password',autocomplete:'new-password',required:true}),el('label',{htmlFor:'g3'},'كود العائلة: ترسله في الجروب'),el('input',{id:'g3',autocomplete:'off',required:true,minLength:5,maxLength:40}),el('button',{className:'p'},'تفعيل'),er);
  $('gate').replaceChildren(el('h1',{},'شجرة العائلة'),f)}
-(async()=>{size();const m=location.hash.match(/^#setup=(\w+)$/);if(m)return setup(m[1]);if(!code&&!tok)return gate();$('gate').replaceChildren(el('h1',{},'شجرة العائلة'),el('p',{role:'status'},'جارٍ فتح الشجرة…'));let r=await enter();if(!r.ok&&r.why=='login'&&code)r=await enter();if(!r.ok)gate(why(r))})();
+(async()=>{size();const m=location.hash.match(/^#setup=(\w+)$/);if(m)return setup(m[1]);const h=new URLSearchParams(location.hash.slice(1)),lc=h.get('c'),lp=h.get('p');if(lc||lp)history.replaceState(null,'',location.pathname);if(lc)code=lc.slice(0,40);const go=()=>{if(lp&&by[lp])open(by[lp])};after=go;if(!code&&!tok)return gate();$('gate').replaceChildren(el('h1',{},'شجرة العائلة'),el('p',{role:'status'},'جارٍ فتح الشجرة…'));let r=await enter();if(!r.ok&&r.why=='login'&&code)r=await enter();if(r.ok){if(lc)mem.set('code',code);go()}else gate(lc&&r.why=='code'?'هذا الرابط قديم. اطلب رابطًا جديدًا أو اكتب الكود.':why(r))})();
+addEventListener('hashchange',()=>{if(/[#&](c|p|setup)=/.test(location.hash))location.reload()});
 }
