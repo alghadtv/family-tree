@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>شجرة العائلة</title><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#1f7a35"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Changa:wght@500;700&family=Lalezar&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css"></head><body>
+<canvas id="c" tabindex="0" role="img" aria-label="شجرة العائلة"></canvas>
+<div class="top" id="top" hidden><div class="bar"><input id="q" type="text" autocomplete="off" enterkeyhint="search" placeholder="ابحث: اسمك واسم والدك" aria-label="ابحث عن اسم"><button id="clr" aria-label="مسح البحث" hidden>×</button><button id="menu" aria-label="القائمة">☰</button></div><div id="res" class="res" hidden></div></div>
+<div class="z" id="z" hidden><button id="in" aria-label="تكبير">+</button><button id="out" aria-label="تصغير">−</button><button id="fit" aria-label="عرض الشجرة كاملة"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M2 7V2h5M13 2h5v5M18 13v5h-5M7 18H2v-5"/></svg></button></div>
+<section id="sheet" class="sheet" role="dialog" aria-label="تفاصيل" hidden></section>
+<main id="gate" class="gate"></main><div id="toast" class="toast" role="status" hidden></div>
+<script src="fflate.js"></script><script src="app.js"></script></body></html>
