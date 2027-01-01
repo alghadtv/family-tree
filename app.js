@@ -17,9 +17,9 @@ const digits=s=>s.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
 const chain=p=>{const o=[];const seen=new Set;while(p&&!seen.has(p.id)){seen.add(p.id);o.push(p);p=by[p.p]}return o};
 const nm=p=>p.n||'اسم مطلوب';
 const full=p=>{const c=chain(p);if(c.length<2)return nm(p)+(p.id=='1'?'':' '+FAM);const t=c.slice(0,4).map(nm);return t.join(' ')+' '+FAM};
-const fitK=()=>Math.min(vw/W,vh/H),MAX=60;
+const fitK=()=>Math.min(vw/W,vh/(H+SKY)),MAX=60,SKY=490; // SKY: room for the title above the drawing
 function clamp(){v.k=Math.max(fitK()*.9,Math.min(MAX,v.k));const m=60,w=W*v.k,h=H*v.k,b=$('sheet').hidden||vw>=900?0:vh*.6;
- v.x=w<=vw?(vw-w)/2:Math.min(m,Math.max(vw-w-m,v.x));v.y=h<=vh&&!b?(vh-h)/2:Math.min(m+b*.2,Math.max(Math.min(vh-h-m,0)-b,v.y))}
+ v.x=w<=vw?(vw-w)/2:Math.min(m,Math.max(vw-w-m,v.x));const u=SKY*v.k;v.y=h+u<=vh&&!b?(vh-h+u)/2:Math.min(m+u+b*.2,Math.max(Math.min(vh-h-m,0)-b,v.y))}
 function size(){const c=vw?[(vw/2-v.x)/v.k,(vh/2-v.y)/v.k]:null,o=vw;vw=innerWidth;vh=innerHeight;dpr=Math.min(devicePixelRatio||1,3);cv.width=vw*dpr;cv.height=vh*dpr;if(!o||!used)v.k=fitK();else{v.x=vw/2-c[0]*v.k;v.y=vh/2-c[1]*v.k}clamp();draw()}
 function draw(){last=performance.now();if(!raf)raf=requestAnimationFrame(paint)}
 const rad=(x,y,r,fx,fy,a,b)=>{const g=cx.createRadialGradient(fx,fy,0,x,y,r);g.addColorStop(0,a);g.addColorStop(1,b);return g};
@@ -66,6 +66,9 @@ function sharp(){const k=v.k,x0=-v.x/k,y0=-v.y/k,x1=x0+vw/k,y1=y0+vh/k,see=(x,y,
  const col={w:'#fff',y:'#ffe62e',k:'#07180b'};
  const put=(t,dx,dy,f,a)=>{const gl=S.gl[t.f+t.s],b=gl.b;cx.save();cx.translate(t.x+dx,t.y+dy);cx.rotate(t.a*Math.PI/180);cx.scale(t.k,t.k);cx.translate(-(b[0]+b[2])/2,-(b[1]+b[3])/2);cx.globalAlpha=a;cx.fillStyle=f;cx.fill(gl.p);cx.restore()};
  for(const t of S.texts){const r=t.r2;if(!see(t.x-r,t.y-r,2*r,2*r)||r*k<2||S.moved.has(t.s))continue;
+  if(t.t=='title'){const gl=S.gl[t.f+t.s],b=gl.b;cx.save();cx.translate(t.x-(b[0]+b[2])/2,t.y-(b[1]+b[3])/2);cx.lineJoin='round';
+   const orn=S.gl['O'+t.s],ink=(c,w)=>{cx.strokeStyle=cx.fillStyle=c;cx.lineWidth=2+w;cx.stroke(gl.p);cx.fill(gl.p);if(orn){cx.lineWidth=(w?w+1:1);cx.stroke(orn.p);cx.fill(orn.p)}};
+   cx.translate(13,15);ink('#3c4448',12);cx.translate(-13,-15);ink('#a8cfa4',12);ink('#000',0);cx.restore();continue}
   if(t.t=='title'||t.t=='trunk'||t.t=='credit'){const n=t.t=='credit'?5:9;put(t,n,n,t.t=='trunk'?'#1a0d07':'#12222e',.55)}else if(t.t!='leaf'&&!t.o?.name)put(t,2,2.5,'#1a0d07',.6);
   const f=t.o&&hit.has(t.o.pid)&&t.t=='branch'?'#ffe62e':t.t=='trunk'&&hit.has('1')?'#ffe62e':t.o&&S.whites.has(t.o.pid)?'#fff':col[t.c];if(t.o?.name)say(t.o.name,t.x,t.y,t.a*Math.PI/180,t.w,t.h,f);else put(t,0,0,f,1)}
  for(const l of S.leaves)if(l.live&&see(...l.b)&&k*30>4)say(by[l.pid].n||'؟',l.m[0],l.m[1],l.a,27*l.z,16*l.z,'#07180b')
@@ -79,7 +82,7 @@ const stop=()=>cancelAnimationFrame(anim);
 function fly(x,y,k,cy=vh/2){stop();used=true;k=Math.max(fitK()*.9,Math.min(MAX,k));const a={x:(vw/2-v.x)/v.k,y:(cy-v.y)/v.k,k:v.k},t0=performance.now(),D=calm?1:650;
  const st=n=>{const t=Math.max(0,Math.min(1,(n-t0)/D)),e=t<.5?4*t*t*t:1-(-2*t+2)**3/2;v.k=a.k*(k/a.k)**e;v.x=vw/2-(a.x+(x-a.x)*e)*v.k;v.y=cy-(a.y+(y-a.y)*e)*v.k;clamp();draw();if(t<1)anim=requestAnimationFrame(st)};anim=requestAnimationFrame(st)}
 const focus=p=>{const b=p.box;if(b)fly(b[0]+b[2]/2,b[1]+b[3]/2,Math.min(vw,vh)*.2/Math.max(b[2],b[3],30),$('sheet').hidden||vw>=900?vh/2:vh*.2)};
-const all=()=>{fly(W/2,H/2,fitK());setTimeout(()=>used=false,700)};
+const all=()=>{fly(W/2,(H-SKY)/2,fitK());setTimeout(()=>used=false,700)};
 const p2=s=>new Path2D(s);
 function leafPath(x,y,a,l,w){const c=Math.cos(a),s=Math.sin(a),h=w/2,P=[[0,0],[-l*.16,-h*.35],[-l*.1,-h*1.12],[l*.22,-h],[l*.55,-h*.92],[l*.82,-h*.34],[l,0],[l*.82,h*.34],[l*.55,h*.92],[l*.22,h],[-l*.1,h*1.12],[-l*.16,h*.35],[0,0]].map(([u,q])=>[x+u*c-q*s,y+u*s+q*c]);
  let d=`M${P[0]}`;for(let i=1;i<13;i+=3)d+=`C${P[i]} ${P[i+1]} ${P[i+2]}`;const X=P.map(q=>q[0]),Y=P.map(q=>q[1]),x0=Math.min(...X),y0=Math.min(...Y);return{p:p2(d),b:[x0-3,y0-3,Math.max(...X)-x0+6,Math.max(...Y)-y0+6]}}
@@ -229,7 +232,7 @@ let shown=0;function count(up){const n=Object.values(by).filter(p=>p.n).length,b
 function numbers(){const A=Object.values(by).filter(p=>p.n),is=x=>A.filter(p=>p.m?.state==x).length,m=is('martyr'),d=is('dead'),al=nums.alive||0,sum=o=>Object.values(o||{}).reduce((a,b)=>a+b,0),ag=nums.age||{},pl=nums.place||{},na=sum(ag),np=sum(pl),ab=np-(pl.gz||0)-(pl.wb||0);
  const br=(kids['1']||[]).map(b=>[b.n,A.filter(p=>p===b||chain(p).includes(b)).length]).sort((x,y)=>y[1]-x[1]),rv=A.length-1-br.reduce((a,b)=>a+b[1],0),gen=Math.max(...A.filter(p=>chain(p).at(-1).id=='1').map(p=>chain(p).length)),big=(n,t,c)=>el('div',{className:'num '+(c||'')},el('b',{},String(n)),el('span',{},t));
  show(el('h2',{},'العائلة في أرقام'),el('p',{className:'sub'},'الأسماء المسجلة في الشجرة من الذكور. الأرقام تزيد كلما اكتملت المعلومات.'),
-  el('div',{className:'nums'},big(A.length,'اسمًا مسجلًا'),big(gen,'أجيال'),big(m,'شهيدًا، رحمهم الله','mr'),d?big(d,'متوفى، رحمهم الله'):null,big(al,'تأكد أنهم أحياء')),
+  el('div',{className:'nums'},big(A.length,'اسمًا مسجلًا'),big(gen,'أجيال'),big(m,'شهيدًا، رحمهم الله','mr'),d?big(d,'متوفى، رحمهم الله'):null,big(al,'سجّلوا بياناتهم')),
   el('h3',{},'الفخدات'),bars([...br,...(rv>0?[['نسبهم قيد المراجعة',rv]]:[])],Math.max(...br.map(b=>b[1]))),
   el('h3',{},'الأعمار'),na?[el('p',{className:'sub'},`عرفنا أعمار ${na} حتى الآن.`),bars(AGE.map(([k,t])=>[t,ag[k]||0]),na)]:el('p',{className:'sub'},'لم تُسجّل أعمار بعد.'),
   el('h3',{},'أماكن السكن'),np?[el('p',{className:'sub'},`عرفنا أماكن ${np} حتى الآن.`),bars([['قطاع غزة',pl.gz||0],['الضفة الغربية والقدس',pl.wb||0],['دول الشتات',ab]],np),ab?el('p',{className:'sub'},'الشتات: '+PL.slice(2).filter(([k])=>pl[k]).map(([k,t])=>t+' '+pl[k]).join('، ')):null]:el('p',{className:'sub'},'لم تُسجّل أماكن بعد.'),
@@ -266,7 +269,7 @@ const up=e=>{if(!P.delete(e.pointerId)||P.size)return;
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);addEventListener('keydown',e=>{if(e.key=='Escape'&&!sheet.hidden)close()});
 addEventListener('resize',size);
 /* ---------- start ---------- */
-async function load(){const b=new Uint8Array(await(await fetch('data.bin?v=13')).arrayBuffer()),k=await crypto.subtle.importKey('raw',Uint8Array.from(atob(key),c=>c.charCodeAt(0)),'AES-GCM',false,['decrypt']);
+async function load(){const b=new Uint8Array(await(await fetch('data.bin?v=17')).arrayBuffer()),k=await crypto.subtle.importKey('raw',Uint8Array.from(atob(key),c=>c.charCodeAt(0)),'AES-GCM',false,['decrypt']);
  const d=JSON.parse(new TextDecoder().decode(fflate.gunzipSync(new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.subarray(0,12)},k,b.subarray(12))))));
  const bb=s=>{const n=s.match(/-?[\d.]+/g);let a=1e9,b=1e9,c=-1e9,e=-1e9;for(let i=0;i<n.length;i+=2){const x=+n[i],y=+n[i+1];a=Math.min(a,x);c=Math.max(c,x);b=Math.min(b,y);e=Math.max(e,y)}return[a-6,b-6,c-a+12,e-b+12]};
  for(const q of d.bg)if(q[0]=='p'){q[3]=+q[1].match(/L-10 (\d+)/)[1];q[1]=p2(q[1])}else if(q[0]=='s')q[1]=p2(q[1]);
