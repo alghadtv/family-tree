@@ -17,10 +17,13 @@ const digits=s=>s.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
 const chain=p=>{const o=[];const seen=new Set;while(p&&!seen.has(p.id)){seen.add(p.id);o.push(p);p=by[p.p]}return o};
 const nm=p=>p.n||'اسم مطلوب';
 const full=p=>{const c=chain(p);if(c.length<2)return nm(p)+(p.id=='1'?'':' '+FAM);const t=c.slice(0,4).map(nm);return t.join(' ')+' '+FAM};
-const fitK=()=>Math.min(vw/W,vh/(H+SKY)),MAX=60,SKY=490; // SKY: room for the title above the drawing
+const fitK=()=>Math.min(vw/W,vh/(H+SKY)),MAX=60,SKY=150; // SKY: room for the title above the drawing
+// On an upright screen the title rises to just under the search bar, a little larger, and the counter sits under the trunk.
+let ti={z:1,y:0,up:0};function seat(){const t=S?.texts.find(t=>t.t=='title');if(!t)return;const k=fitK(),b=S.gl[t.f+t.s].b,h=b[3]-b[1],y0=(vh-(H-SKY)*k)/2,c=Math.max(0,t.y-h/2-(88-y0)/k);ti.up=c;ti.z=1+.25*Math.min(1,c/300);ti.y=c?(88-y0)/k+h*ti.z/2:t.y;
+ $('cnt').style.setProperty('--y',Math.min(y0+H*k+16,vh-65)+'px')}
 function clamp(){v.k=Math.max(fitK()*.9,Math.min(MAX,v.k));const m=60,w=W*v.k,h=H*v.k,b=$('sheet').hidden||vw>=900?0:vh*.6;
- v.x=w<=vw?(vw-w)/2:Math.min(m,Math.max(vw-w-m,v.x));const u=SKY*v.k;v.y=h+u<=vh&&!b?(vh-h+u)/2:Math.min(m+u+b*.2,Math.max(Math.min(vh-h-m,0)-b,v.y))}
-function size(){const c=vw?[(vw/2-v.x)/v.k,(vh/2-v.y)/v.k]:null,o=vw;vw=innerWidth;vh=innerHeight;dpr=Math.min(devicePixelRatio||1,3);cv.width=vw*dpr;cv.height=vh*dpr;if(!o||!used)v.k=fitK();else{v.x=vw/2-c[0]*v.k;v.y=vh/2-c[1]*v.k}clamp();draw()}
+ v.x=w<=vw?(vw-w)/2:Math.min(m,Math.max(vw-w-m,v.x));const u=SKY*v.k;v.y=h+u<=vh&&!b?(vh-h+u)/2:Math.min(m+u+ti.up*v.k+b*.2,Math.max(Math.min(vh-h-m,0)-b,v.y))}
+function size(){const c=vw?[(vw/2-v.x)/v.k,(vh/2-v.y)/v.k]:null,o=vw;vw=innerWidth;vh=innerHeight;dpr=Math.min(devicePixelRatio||1,3);seat();cv.width=vw*dpr;cv.height=vh*dpr;if(!o||!used)v.k=fitK();else{v.x=vw/2-c[0]*v.k;v.y=vh/2-c[1]*v.k}clamp();draw()}
 function draw(){last=performance.now();if(!raf)raf=requestAnimationFrame(paint)}
 const rad=(x,y,r,fx,fy,a,b)=>{const g=cx.createRadialGradient(fx,fy,0,x,y,r);g.addColorStop(0,a);g.addColorStop(1,b);return g};
 const rgba=(h,a)=>`rgba(${parseInt(h.slice(1,3),16)},${parseInt(h.slice(3,5),16)},${parseInt(h.slice(5,7),16)},${a})`;
@@ -65,10 +68,11 @@ function sharp(){const k=v.k,x0=-v.x/k,y0=-v.y/k,x1=x0+vw/k,y1=y0+vh/k,see=(x,y,
  for(const l of S.leaves){const b=l.b;if(!see(...b))continue;const h=hit.has(l.pid);g=cx.createLinearGradient(0,b[1],0,b[1]+b[3]);g.addColorStop(0,h?'#fff27a':l.ask?'#ffd9a0':'#63e276');g.addColorStop(1,h?'#ffc928':l.ask?'#f5a94b':'#2fc046');cx.fillStyle=g;cx.strokeStyle=h?'#7a3b00':'#0b3315';cx.lineWidth=5*Math.max(l.z||1,.55);cx.fill(l.p);cx.stroke(l.p)}
  const col={w:'#fff',y:'#ffe62e',k:'#07180b'};
  const put=(t,dx,dy,f,a)=>{const gl=S.gl[t.f+t.s],b=gl.b;cx.save();cx.translate(t.x+dx,t.y+dy);cx.rotate(t.a*Math.PI/180);cx.scale(t.k,t.k);cx.translate(-(b[0]+b[2])/2,-(b[1]+b[3])/2);cx.globalAlpha=a;cx.fillStyle=f;cx.fill(gl.p);cx.restore()};
- for(const t of S.texts){const r=t.r2;if(!see(t.x-r,t.y-r,2*r,2*r)||r*k<2||S.moved.has(t.s))continue;
-  if(t.t=='title'){const gl=S.gl[t.f+t.s],b=gl.b;cx.save();cx.translate(t.x-(b[0]+b[2])/2,t.y-(b[1]+b[3])/2);cx.lineJoin='round';
-   const orn=S.gl['O'+t.s],ink=(c,w)=>{cx.strokeStyle=cx.fillStyle=c;cx.lineWidth=2+w;cx.stroke(gl.p);cx.fill(gl.p);if(orn){cx.lineWidth=(w?w+1:1);cx.stroke(orn.p);cx.fill(orn.p)}};
-   cx.translate(13,15);ink('#3c4448',12);cx.translate(-13,-15);ink('#a8cfa4',12);ink('#000',0);cx.restore();continue}
+ for(const t of S.texts){const T=t.t=="title",r=t.r2*(T?ti.z:1);if(!see(t.x-r,(T?ti.y:t.y)-r,2*r,2*r)||r*k<2||S.moved.has(t.s))continue;
+  if(t.t=='title'){const gl=S.gl[t.f+t.s],b=gl.b;cx.save();cx.translate(t.x,ti.y);cx.scale(ti.z,ti.z);cx.translate(-(b[0]+b[2])/2,-(b[1]+b[3])/2);cx.lineJoin='round';
+   // the calligraphy in the browns of the branches, shaded along its arch, with a dark walnut rim
+   const[gx,gy,r0,r1]=gl.r,g=cx.createRadialGradient(gx,gy,r1,gx,gy,r0);[[0,'#f0cfa6'],[.3,'#dcae7e'],[.6,'#c08a5c'],[1,'#94603c']].forEach(s=>g.addColorStop(...s));
+   cx.strokeStyle='#24120a';cx.lineWidth=29;cx.lineJoin='miter';cx.miterLimit=2.5;cx.stroke(gl.p);cx.fillStyle=g;cx.fill(gl.p);cx.restore();continue}
   if(t.t=='title'||t.t=='trunk'||t.t=='credit'){const n=t.t=='credit'?5:9;put(t,n,n,t.t=='trunk'?'#1a0d07':'#12222e',.55)}else if(t.t!='leaf'&&!t.o?.name)put(t,2,2.5,'#1a0d07',.6);
   const f=t.o&&hit.has(t.o.pid)&&t.t=='branch'?'#ffe62e':t.t=='trunk'&&hit.has('1')?'#ffe62e':t.o&&S.whites.has(t.o.pid)?'#fff':col[t.c];if(t.o?.name)say(t.o.name,t.x,t.y,t.a*Math.PI/180,t.w,t.h,f);else put(t,0,0,f,1)}
  for(const l of S.leaves)if(l.live&&see(...l.b)&&k*30>4)say(by[l.pid].n||'؟',l.m[0],l.m[1],l.a,27*l.z,16*l.z,'#07180b')
@@ -269,11 +273,11 @@ const up=e=>{if(!P.delete(e.pointerId)||P.size)return;
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);addEventListener('keydown',e=>{if(e.key=='Escape'&&!sheet.hidden)close()});
 addEventListener('resize',size);
 /* ---------- start ---------- */
-async function load(){const b=new Uint8Array(await(await fetch('data.bin?v=17')).arrayBuffer()),k=await crypto.subtle.importKey('raw',Uint8Array.from(atob(key),c=>c.charCodeAt(0)),'AES-GCM',false,['decrypt']);
+async function load(){const b=new Uint8Array(await(await fetch('data.bin?v=18')).arrayBuffer()),k=await crypto.subtle.importKey('raw',Uint8Array.from(atob(key),c=>c.charCodeAt(0)),'AES-GCM',false,['decrypt']);
  const d=JSON.parse(new TextDecoder().decode(fflate.gunzipSync(new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.subarray(0,12)},k,b.subarray(12))))));
  const bb=s=>{const n=s.match(/-?[\d.]+/g);let a=1e9,b=1e9,c=-1e9,e=-1e9;for(let i=0;i<n.length;i+=2){const x=+n[i],y=+n[i+1];a=Math.min(a,x);c=Math.max(c,x);b=Math.min(b,y);e=Math.max(e,y)}return[a-6,b-6,c-a+12,e-b+12]};
  for(const q of d.bg)if(q[0]=='p'){q[3]=+q[1].match(/L-10 (\d+)/)[1];q[1]=p2(q[1])}else if(q[0]=='s')q[1]=p2(q[1]);
- const gl={};for(const[k,[s,b]]of Object.entries(d.glyphs))gl[k]={p:p2(s),b};for(const l of d.leaves)l.p=p2(l.d);
+ const gl={};for(const[k,[s,b,r]]of Object.entries(d.glyphs))gl[k]={p:p2(s),b,r};for(const l of d.leaves)l.p=p2(l.d);
  for(const t of d.texts){const b=gl[t.f+t.s].b;t.r2=Math.hypot(b[2]-b[0],b[3]-b[1])*t.k/2+10;t.w=(b[2]-b[0])*t.k;t.h=(b[3]-b[1])*t.k;t.o=t.t=='leaf'?d.leaves[t.r]:t.t=='branch'?d.branches[t.r]:null;if(t.o)t.o.t=t}
  base=d;S={...d,gl,stems:[],limbs:[],labels:[],whites:new Set,moved:new Set,hide:[],martyrs:[],tree:p2(d.tree),twigs:d.twigs.map(t=>[p2(t[0]),t[1],bb(t[0])]),divs:d.divs.map(p2),stumps:d.stumps.map(p2),bark:d.bark.map(b=>[p2(b[0]),...b.slice(1)])};
  build();$('gate').hidden=true;$('top').hidden=$('z').hidden=false;$('wa').hidden=!$('wa').getAttribute('href');count(true);size();badge();document.fonts?.ready.then(draw)}
